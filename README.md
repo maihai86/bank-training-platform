@@ -28,6 +28,7 @@ Image: `ghcr.io/maihai86/bank-training-<service>`. Deploy bằng **digest**; tag
 | [01 — Tổng quan và thiết kế](docs/01-ci-pipeline.md) | Muốn hiểu pipeline làm gì và vì sao thiết kế như vậy |
 | [02 — Theo một commit](docs/02-theo-mot-commit.md) | Muốn hiểu từng job, từng lệnh |
 | [03 — Vận hành và xử lý sự cố](docs/03-van-hanh.md) | CI đỏ, hoặc cần sửa pipeline |
+| [04 — Chọn stack](docs/04-chon-stack.md) | Muốn biết vì sao dùng từng công cụ, có lựa chọn nào khác, production dùng gì |
 
 ## Thêm một service
 
