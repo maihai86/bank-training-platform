@@ -37,7 +37,7 @@ Mỗi giai đoạn có spec và plan riêng. Spec này chỉ bao gồm giai đo�
 | # | Quyết định | Lý do | Không chọn |
 |---|---|---|---|
 | D1 | Một repo platform chứa pipeline, GitOps, Terraform | Cấu hình deploy vẫn tách khỏi source code như [ArgoCD khuyến nghị](https://argo-cd.readthedocs.io/en/stable/user-guide/best_practices/), mà chỉ thêm một repo | Ba repo riêng (phân mảnh); mỗi repo tự chứa pipeline (bốn bản sao lệch dần) |
-| D2 | GitHub Actions, reusable workflow gọi theo commit SHA | Khớp JD và repo hiện có; đổi pipeline là một thay đổi có review ở từng repo | Gọi theo `@master`: ai push được repo này là đổi được mọi build ngay |
+| D2 | GitHub Actions, reusable workflow gọi ở `@master` (đổi từ SHA, user duyệt 2026-12-24) | Khớp JD và repo hiện có. Một người sở hữu cả 5 repo, sửa pipeline chỉ cần push một chỗ. Action bên thứ ba vẫn ghim SHA | Gọi theo commit SHA: hợp khi nhiều team dùng chung |
 | D3 | Build một lần trên runner, Dockerfile chỉ `COPY` kết quả | jOOQ codegen cần Docker lúc build (Testcontainers); thứ được test chính là thứ được đóng gói | Build trong Dockerfile |
 | D4 | GHCR; sang ECR ở giai đoạn 4 bằng cách copy theo digest | Chưa cần tài khoản AWS; không build lại | ECR ngay từ đầu |
 | D5 | Trivy chạy trước khi push; chặn CRITICAL/HIGH **đã có bản vá** | Image lỗi không lên registry; dev luôn có việc cụ thể để làm | Quét sau khi push |
@@ -149,7 +149,7 @@ Chỉ nâng version thư viện khi nó chặn build hoặc chặn gate Trivy, v
 ### `Banking-Training` (repo cha)
 - Thêm `bank-training-platform/` vào `.gitignore`, cạnh 4 repo con đã có ở đó.
 
-Cả 4 repo ứng dụng có thêm `dependabot.yml` cho action và thư viện. Repo này gắn tag `v1.x.y` cho mỗi lần phát hành để Dependabot có thể đề xuất nâng SHA *(cần kiểm chứng với reusable workflow ghim SHA)*.
+Cả 4 repo ứng dụng có thêm `dependabot.yml` cho action và thư viện.
 
 ## 9. Xử lý lỗi
 
@@ -172,7 +172,7 @@ Cả 4 repo ứng dụng có thêm `dependabot.yml` cho action và thư viện. 
 
 - **Claude:** viết workflow, Dockerfile, bản sửa ở 4 repo; chạy test và actionlint ở local. Không commit, không push, không xoá.
 - **User:** tạo repo `bank-training-platform` (public, trống), commit, push, chuyển package sang Public nếu chưa phải.
-- **Thứ tự bắt buộc:** push `bank-training-platform` trước, lấy commit SHA để điền vào `ci.yml` của 4 repo, rồi mới push các repo đó.
+- **Thứ tự bắt buộc:** push `bank-training-platform` trước, rồi mới push 4 repo ứng dụng.
 
 ## 12. Rủi ro
 

@@ -26,9 +26,10 @@ Giải thích: [docs/01-ci-pipeline.md](docs/01-ci-pipeline.md).
 ## Thêm một service
 
 1. Thêm `Dockerfile` ở gốc repo. Build context là thư mục kết quả build, không phải source.
-2. Thêm `.github/workflows/ci.yml` gọi `build-<stack>`, `code-scan` và `image`, ghim theo commit SHA của repo này.
+2. Thêm `.github/workflows/ci.yml` gọi `build-<stack>`, `code-scan` và `image`, đều ở `@master`.
 3. Thêm tên service vào `scripts/verify-images.sh`.
+4. Trên GitHub, bật **Settings → Advanced Security → Dependency graph**. Thiếu nó thì job `dependency-review` của mọi PR sẽ đỏ.
 
 ## Đổi pipeline
 
-Sửa workflow → `bash scripts/pin-actions.sh .github/workflows` nếu có action mới → push → cập nhật SHA trong `ci.yml` của từng repo ứng dụng. Repo nào chưa cập nhật SHA thì vẫn chạy bản cũ.
+Sửa workflow → `bash scripts/pin-actions.sh .github/workflows` nếu có action mới → push. Lần chạy CI kế tiếp của mọi repo ứng dụng dùng ngay bản mới, không phải sửa gì ở đó.

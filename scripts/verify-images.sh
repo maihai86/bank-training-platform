@@ -15,9 +15,9 @@ SERVICES=(
   kyc-service:bank-training-kyc-service
   identity-mfe:bank-training-identity-mfe
 )
-# Image phải do image.yml ký (gọi theo commit SHA). Repo này public nên ai cũng gọi được image.yml,
+# Image phải do image.yml trên nhánh master ký. Repo này public nên ai cũng gọi được image.yml,
 # vì vậy còn phải kiểm đúng repo gọi và đúng nhánh master.
-IDENTITY="^https://github.com/${OWNER}/bank-training-platform/\.github/workflows/image\.yml@[0-9a-f]{40}\$"
+IDENTITY="^https://github.com/${OWNER}/bank-training-platform/\.github/workflows/image\.yml@refs/heads/master\$"
 ISSUER=https://token.actions.githubusercontent.com
 failed=0
 

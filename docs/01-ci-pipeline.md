@@ -11,11 +11,26 @@
 | Câu hỏi | Trả lời |
 |---|---|
 | Vì sao không build trong Dockerfile? | jOOQ sinh code bằng Testcontainers nên cần Docker lúc build. Build hai lần cũng có thể ra hai kết quả khác nhau |
-| Vì sao gọi workflow theo SHA? | Repo gọi trao cho workflow quyền push image và ký. Nếu gọi theo branch, ai push được vào repo này là điều khiển được mọi build |
+| Vì sao gọi workflow ở `@master`, còn action bên thứ ba thì ghim SHA? | Xem [mục dưới](#master-hay-sha) |
 | Vì sao quét trước khi push? | Image lỗi không bao giờ có mặt trên registry |
 | Vì sao chỉ chặn lỗ hổng đã có bản vá? | Dev luôn có việc cụ thể để làm. Lỗ hổng chưa có bản vá vẫn hiện ở tab Security |
 | Vì sao ký không cần key? | GitHub cấp token OIDC cho job, Fulcio đổi nó lấy chứng chỉ sống khoảng 10 phút. Không có private key để lộ |
 | Kiểm chữ ký thì kiểm cái gì? | Image do `image.yml` của repo này ký, được gọi từ **đúng repo ứng dụng** trên nhánh `master`. Repo này public nên ai cũng gọi được `image.yml`; chỉ kiểm tên workflow là chưa đủ |
+
+## `@master` hay SHA
+
+Repo ứng dụng trao cho pipeline quyền push image và ký, nên cách ghi phiên bản là một quyết định bảo mật.
+
+| | `@master` (đang dùng) | `@<commit SHA>` |
+|---|---|---|
+| Sửa pipeline | Push một repo, mọi repo dùng ngay | Phải nâng SHA ở từng repo |
+| Pipeline có lỗi | Hỏng mọi repo cùng lúc | Chỉ hỏng repo đã nâng |
+| Ai điều khiển được build | Ai push được vào repo này | Repo ứng dụng tự duyệt trước khi nâng |
+| Hợp với | Một người hoặc một team sở hữu tất cả | Nhiều team dùng chung pipeline |
+
+Ở đây một người sở hữu cả 5 repo, nên SHA chỉ thêm việc mà không thêm an toàn. Khi có nhiều team: chuyển sang SHA hoặc bật branch protection cho repo này.
+
+Action của bên thứ ba (`actions/checkout`, `cosign-installer`...) **luôn ghim SHA**: đó là code của người khác, và tag có thể bị đổi sang commit độc.
 
 ## Chỉ đóng image service có thay đổi
 

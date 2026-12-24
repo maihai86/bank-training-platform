@@ -101,4 +101,8 @@ jobs:
         run: |
           tip="$(gh api "repos/$GITHUB_REPOSITORY/commits/master" --jq .sha)"
           if [[ "$tip" != "$GITHUB_SHA" ]]; then echo "master đã có commit mới hơn, bỏ qua"; exit 0; fi
-          docker buildx imagetools create -t "$REPO:master" "$IMAGE"
+          # Không dùng `imagetools create`: nó bọc image vào manifest list mới, digest khác nên mất chữ ký
+          docker tag "$REF" "$REPO:master"
+          docker push "$REPO:master"
+          digest="$(docker buildx imagetools inspect "$REPO:master" --format '{{.Manifest.Digest}}')"
+          [[ "$REPO@$digest" == "$IMAGE" ]] || { echo "Tag master trỏ tới $digest, khác image đã ký" >&2; exit 1; }
