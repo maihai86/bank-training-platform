@@ -1,0 +1,104 @@
+# Đóng image từ artifact đã test → quét → push GHCR → SBOM → ký. Dùng chung cho mọi stack.
+# Quy ước với repo gọi: Dockerfile ở gốc repo, build context là artifact apps/<service>,
+# build context phụ "src" là gốc repo.
+name: image
+
+on:
+  workflow_call:
+    inputs:
+      service:
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  image:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write          # push GHCR
+      id-token: write          # cosign keyless (chứng chỉ Fulcio cấp từ OIDC của GitHub)
+      security-events: write   # upload SARIF của Trivy
+    env:
+      SERVICE: ${{ inputs.service }}
+      PUSH: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/master' }}
+      # Hai container này được mount Docker socket trong job có quyền push và ký → ghim theo digest.
+      # Dependabot không cập nhật giá trị env: nâng tay.
+      TRIVY_IMAGE: aquasec/trivy:0.58.1@sha256:ab70a02200597efa04748f210f793936eb647cbcdb0ea69cc30b226d6f5a22c7
+      SYFT_IMAGE: anchore/syft:v1.57.1@sha256:03215d0e98b661d0ecbc8575dbc14d65be1743b5de5df6410aecb7e80f95b060
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5
+        with:
+          name: apps
+          path: apps
+      - name: Tên image
+        run: |
+          repo="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/bank-training-${SERVICE}"
+          echo "REPO=$repo" >> "$GITHUB_ENV"
+          echo "REF=$repo:sha-${GITHUB_SHA::7}" >> "$GITHUB_ENV"
+      - name: Build
+        run: >
+          docker build -t "$REF" -f Dockerfile --build-context src=.
+          --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
+          --label "org.opencontainers.image.revision=$GITHUB_SHA"
+          "apps/$SERVICE"
+      - name: Trivy report (mọi severity)
+        run: >
+          docker run --rm
+          -v /var/run/docker.sock:/var/run/docker.sock
+          -v trivy-cache:/root/.cache/trivy
+          -v "$PWD":/out
+          "$TRIVY_IMAGE" image --format sarif --output /out/trivy.sarif "$REF"
+      - uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4
+        with:
+          sarif_file: trivy.sarif
+          category: trivy-${{ inputs.service }}
+      - name: Trivy gate (CRITICAL/HIGH đã có bản vá)
+        run: >
+          docker run --rm
+          -v /var/run/docker.sock:/var/run/docker.sock
+          -v trivy-cache:/root/.cache/trivy
+          "$TRIVY_IMAGE" image --severity CRITICAL,HIGH --ignore-unfixed --exit-code 1 "$REF"
+      - name: Push + lấy digest
+        if: env.PUSH == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker push "$REF"
+          digest="$(docker buildx imagetools inspect "$REF" --format '{{.Manifest.Digest}}')"
+          [[ "$digest" == sha256:* ]] || { echo "Không lấy được digest" >&2; exit 1; }
+          echo "IMAGE=$REPO@$digest" >> "$GITHUB_ENV"
+          echo "### \`$REPO@$digest\`" >> "$GITHUB_STEP_SUMMARY"
+      - name: SBOM (Syft, SPDX JSON)
+        if: env.PUSH == 'true'
+        run: >
+          docker run --rm
+          -v /var/run/docker.sock:/var/run/docker.sock
+          -v "$PWD":/out
+          "$SYFT_IMAGE" "docker:$REF" -o spdx-json=/out/sbom.spdx.json
+      - uses: sigstore/cosign-installer@398d4b0eeef1380460a10c8013a76f728fb906ac # v3
+        if: env.PUSH == 'true'
+        with:
+          cosign-release: v2.6.1
+      - name: Ký image + attest SBOM (keyless)
+        if: env.PUSH == 'true'
+        run: |
+          cosign sign --yes "$IMAGE"
+          cosign attest --yes --type spdxjson --predicate sbom.spdx.json "$IMAGE"
+      # Tag động, chỉ để tìm bản mới nhất; deploy luôn dùng digest.
+      # Chạy cuối cùng để không trỏ vào image chưa ký, và run cũ xong muộn không kéo tag lùi lại.
+      - name: Trỏ tag master vào image này
+        if: env.PUSH == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tip="$(gh api "repos/$GITHUB_REPOSITORY/commits/master" --jq .sha)"
+          if [[ "$tip" != "$GITHUB_SHA" ]]; then echo "master đã có commit mới hơn, bỏ qua"; exit 0; fi
+          docker buildx imagetools create -t "$REPO:master" "$IMAGE"

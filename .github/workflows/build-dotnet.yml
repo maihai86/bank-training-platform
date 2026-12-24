@@ -1,0 +1,50 @@
+# Build + test một solution .NET. Artifact "apps" chứa <service>/ là kết quả dotnet publish.
+name: build-dotnet
+
+on:
+  workflow_call:
+    inputs:
+      service:
+        type: string
+        required: true
+      solution:
+        description: "vd IamService.slnx"
+        type: string
+        required: true
+      project:
+        description: "Project chạy được, vd src/IamService.Api/IamService.Api.csproj"
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      SOLUTION: ${{ inputs.solution }}
+      PROJECT: ${{ inputs.project }}
+      SERVICE: ${{ inputs.service }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5
+        with:
+          dotnet-version: '10.0.x'
+      - name: Restore (fail nếu package có lỗ hổng High/Critical)
+        run: dotnet restore "$SOLUTION" -p:NuGetAuditMode=all "-warnaserror:NU1903;NU1904"
+      - name: Build
+        run: dotnet build "$SOLUTION" -c Release --no-restore
+      - name: Test (Testcontainers dùng Docker của runner)
+        run: dotnet test "$SOLUTION" -c Release --no-build
+      - name: Publish
+        run: dotnet publish "$PROJECT" -c Release --no-build -o "apps/$SERVICE"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: apps
+          path: apps/
+          if-no-files-found: error
+          retention-days: 3

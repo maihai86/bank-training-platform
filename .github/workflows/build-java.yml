@@ -1,0 +1,97 @@
+# Build + test một repo Maven nhiều module. Artifact "apps" chứa <service>/app.jar cho mỗi service.
+name: build-java
+
+on:
+  workflow_call:
+    inputs:
+      services:
+        description: 'JSON array tên module chạy được, vd ["ledger-service"]'
+        type: string
+        required: true
+    outputs:
+      changed:
+        description: "JSON array service cần đóng image"
+        value: ${{ jobs.changes.outputs.changed }}
+
+permissions:
+  contents: read
+
+jobs:
+  changes:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read   # tìm run xanh gần nhất
+    outputs:
+      changed: ${{ steps.detect.outputs.changed }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - id: detect
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SERVICES: ${{ inputs.services }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          case "$GITHUB_EVENT_NAME" in
+            pull_request) base="$PR_BASE" ;;
+            push)
+              # So với lần xanh gần nhất, không phải lần push trước: nếu run trước fail thì thay đổi của nó
+              # vẫn được đóng image ở run này
+              workflow="${GITHUB_WORKFLOW_REF%@*}"; workflow="${workflow##*/}"
+              base="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/$workflow/runs?branch=$GITHUB_REF_NAME&status=success&per_page=1" --jq '.workflow_runs[0].head_sha // empty')" || base='' ;;
+            *) base='' ;;   # workflow_dispatch → mọi service
+          esac
+          all="$(jq -c . <<<"$SERVICES")"
+          changed='[]'
+          if [[ -z "$base" ]] || ! git cat-file -e "$base^{commit}" 2>/dev/null; then
+            changed="$all"
+          else
+            files="$(git diff --no-renames --name-only "$base" HEAD)"   # --no-renames: chuyển file thì tính cả nơi đi
+            while IFS= read -r file; do
+              [[ -z "$file" ]] && continue
+              case "$file" in
+                */src/main/*) ;;                            # luôn đi vào jar, kể cả .md
+                *.md|docker/*|system-tests/*) continue ;;   # không đi vào image
+              esac
+              if jq -e --arg s "${file%%/*}" 'index($s) != null' <<<"$SERVICES" >/dev/null; then
+                changed="$(jq -c --arg s "${file%%/*}" '. + [$s] | unique' <<<"$changed")"
+              else
+                changed="$all"; break   # code dùng chung → mọi service
+              fi
+            done <<<"$files"
+          fi
+          echo "So với: ${base:-<không có, đóng tất cả>}"
+          echo "changed=$changed" | tee -a "$GITHUB_OUTPUT"
+
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+      - name: Build + toàn bộ test (Testcontainers dùng Docker của runner)
+        run: ./mvnw -B verify
+      - name: Gom jar đã test
+        env:
+          SERVICES: ${{ inputs.services }}
+        run: |
+          for service in $(jq -r '.[]' <<<"$SERVICES"); do
+            mkdir -p "apps/$service"
+            cp "$service"/target/"$service"-*.jar "apps/$service/app.jar"
+          done
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: apps
+          path: apps/
+          if-no-files-found: error
+          retention-days: 3

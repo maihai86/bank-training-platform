@@ -1,0 +1,60 @@
+# Audit + lint + test + build một app Angular. Artifact "apps" chứa <service>/ là bundle production.
+name: build-angular
+
+on:
+  workflow_call:
+    inputs:
+      service:
+        type: string
+        required: true
+      dist-path:
+        description: "vd dist/identity-mfe/browser"
+        type: string
+        required: true
+      audit-blocking:
+        description: "false = lỗ hổng High chỉ cảnh báo. Chỉ dùng tạm, kèm lý do trong ci.yml của caller"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      SERVICE: ${{ inputs.service }}
+      DIST: ${{ inputs.dist-path }}
+      AUDIT_BLOCKING: ${{ inputs.audit-blocking }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - name: Audit dependency production
+        run: |
+          npm audit --omit=dev --json > "$RUNNER_TEMP/audit.json" || true
+          jq -e '.metadata.vulnerabilities' "$RUNNER_TEMP/audit.json" >/dev/null \
+            || { echo "::error::npm audit không chạy được"; cat "$RUNNER_TEMP/audit.json"; exit 1; }
+          jq -e '.metadata.vulnerabilities | .high + .critical == 0' "$RUNNER_TEMP/audit.json" >/dev/null && exit 0
+          npm audit --omit=dev --audit-level=high || true   # in bảng cho người đọc
+          [[ "$AUDIT_BLOCKING" == true ]] && exit 1
+          echo "::warning title=npm audit::$SERVICE có lỗ hổng High trong dependency production (audit-blocking: false)"
+      - run: npm run lint
+      - run: npm run test:ci
+      - run: npm run build:prod
+      - name: Gom bundle
+        run: |
+          mkdir -p "apps/$SERVICE"
+          cp -r "$DIST"/. "apps/$SERVICE/"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: apps
+          path: apps/
+          if-no-files-found: error
+          retention-days: 3

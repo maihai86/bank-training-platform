@@ -1,0 +1,21 @@
+# Chạy tay: xác nhận 9 image trên GHCR đều do image.yml của repo này ký và có SBOM.
+name: verify-images
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: sigstore/cosign-installer@398d4b0eeef1380460a10c8013a76f728fb906ac # v3
+        with:
+          cosign-release: v2.6.1
+      - run: bash scripts/verify-images.sh "$GITHUB_REPOSITORY_OWNER"
