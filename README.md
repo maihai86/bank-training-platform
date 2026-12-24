@@ -21,7 +21,13 @@ flowchart LR
 
 Image: `ghcr.io/maihai86/bank-training-<service>`. Deploy bằng **digest**; tag `master` chỉ để tìm bản mới nhất.
 
-Giải thích: [docs/01-ci-pipeline.md](docs/01-ci-pipeline.md).
+## Tài liệu
+
+| Doc | Đọc khi |
+|---|---|
+| [01 — Tổng quan và thiết kế](docs/01-ci-pipeline.md) | Muốn hiểu pipeline làm gì và vì sao thiết kế như vậy |
+| [02 — Theo một commit](docs/02-theo-mot-commit.md) | Muốn hiểu từng job, từng lệnh |
+| [03 — Vận hành và xử lý sự cố](docs/03-van-hanh.md) | CI đỏ, hoặc cần sửa pipeline |
 
 ## Thêm một service
 

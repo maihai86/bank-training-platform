@@ -1,23 +1,69 @@
-# 01 — Pipeline CI
+# 01 — Pipeline CI: tổng quan và thiết kế
 
-> Quay lại: [README](../README.md)
+> Quay lại: [README](../README.md) · Tiếp theo: [02 — Đi từng bước theo một commit](02-theo-mot-commit.md) · [03 — Vận hành và xử lý sự cố](03-van-hanh.md)
 
-## Ý chính
+## Pipeline này làm gì
 
-**Thứ được test phải chính là thứ được ship.** Runner build và test một lần, Dockerfile chỉ `COPY` kết quả. Image được định danh bằng digest; digest không đổi được, tag thì đổi được.
+Bạn push code lên `master` của một repo ứng dụng. Vài phút sau, trên GHCR có một image **đã test, đã quét lỗ hổng, đã ký**, sẵn sàng để deploy. Không ai phải build hay push tay.
 
-## Vì sao thiết kế như vậy
+**Nguyên tắc chính: thứ được test phải chính là thứ được ship.** Code được build một lần, test trên bản build đó, rồi đóng đúng bản đó vào image.
 
-| Câu hỏi | Trả lời |
+## Khái niệm cần biết
+
+| Thuật ngữ | Nghĩa |
 |---|---|
-| Vì sao không build trong Dockerfile? | jOOQ sinh code bằng Testcontainers nên cần Docker lúc build. Build hai lần cũng có thể ra hai kết quả khác nhau |
-| Vì sao gọi workflow ở `@master`, còn action bên thứ ba thì ghim SHA? | Xem [mục dưới](#master-hay-sha) |
-| Vì sao quét trước khi push? | Image lỗi không bao giờ có mặt trên registry |
-| Vì sao chỉ chặn lỗ hổng đã có bản vá? | Dev luôn có việc cụ thể để làm. Lỗ hổng chưa có bản vá vẫn hiện ở tab Security |
-| Vì sao ký không cần key? | GitHub cấp token OIDC cho job, Fulcio đổi nó lấy chứng chỉ sống khoảng 10 phút. Không có private key để lộ |
-| Kiểm chữ ký thì kiểm cái gì? | Image do `image.yml` của repo này ký, được gọi từ **đúng repo ứng dụng** trên nhánh `master`. Repo này public nên ai cũng gọi được `image.yml`; chỉ kiểm tên workflow là chưa đủ |
+| **Workflow / job / step** | Workflow là một file YAML. Mỗi job chạy trên một máy riêng, các job chạy song song trừ khi khai `needs`. Step là từng lệnh trong job |
+| **Runner** | Máy ảo GitHub cấp cho mỗi job, dùng xong thì bỏ. Job sau không thấy file của job trước |
+| **Reusable workflow** | Workflow được workflow khác gọi, giống gọi hàm. Khai bằng `on: workflow_call` |
+| **Artifact** | File được tải lên GitHub để chuyển từ job này sang job khác |
+| **Tag và digest** | Tag (`:master`) là nhãn, dời được sang image khác. Digest (`sha256:...`) là mã băm của nội dung, không đổi được. Deploy luôn dùng digest |
+| **SBOM** | Danh sách mọi thư viện có trong image. Khi có CVE mới, tra được ngay image nào bị ảnh hưởng |
+| **OIDC** | GitHub cấp cho job một "giấy tờ tùy thân" ngắn hạn, chứng minh job đang chạy workflow nào, ở repo nào |
 
-## `@master` hay SHA
+## Kiến trúc
+
+```mermaid
+flowchart LR
+  subgraph apps["4 repo ứng dụng"]
+    core["backend-core-banking<br/>6 service Java"]
+    iam["iam-service<br/>.NET"]
+    kyc["kyc-service<br/>.NET"]
+    mfe["identity-mfe<br/>Angular"]
+  end
+  subgraph plat["bank-training-platform"]
+    build["build-java, build-dotnet,<br/>build-angular"]
+    scan["code-scan"]
+    image["image"]
+  end
+  ghcr[("GHCR<br/>9 image đã ký")]
+  core & iam & kyc & mfe -->|"ci.yml gọi"| build
+  core & iam & kyc & mfe --> scan
+  build -->|"artifact apps"| image
+  image --> ghcr
+```
+
+Mỗi repo ứng dụng chỉ có một file `ci.yml` ngắn, nói **cần chạy gì**. Repo này chứa phần **chạy như thế nào**. Sửa pipeline ở một chỗ là cả 4 repo dùng ngay.
+
+### Vì sao tách build và image
+
+`build-*` khác nhau theo ngôn ngữ, còn từ bước đóng image trở đi thì mọi ngôn ngữ giống nhau. Hai phần nối với nhau bằng một quy ước duy nhất:
+
+> `build-*` tải lên một artifact tên `apps`, trong đó mỗi service có một thư mục `<service>/`.
+
+`image.yml` chỉ cần biết quy ước này. Thêm ngôn ngữ mới thì viết thêm một `build-<stack>.yml`, không đụng tới phần quét, ký, push.
+
+## Các quyết định chính
+
+| Quyết định | Lý do | Cái giá |
+|---|---|---|
+| Build trên runner, Dockerfile chỉ `COPY` | jOOQ sinh code bằng Testcontainers, cần Docker lúc build. Không build hai lần nên không lo hai bản khác nhau | `docker build .` trên máy cá nhân không chạy ngay, phải build trước |
+| Trivy chạy **trước** khi push | Image có lỗ hổng không bao giờ có mặt trên registry | Mỗi image chờ thêm khoảng 20–40 giây |
+| Chỉ chặn CRITICAL/HIGH **đã có bản vá** | Mỗi lần đỏ đều có việc cụ thể để làm | Lỗ hổng chưa có bản vá vẫn lọt, chỉ hiện ở tab Security |
+| Ký keyless bằng cosign | Không có private key để quản lý và để lộ | Tên repo và commit SHA nằm vĩnh viễn trong log công khai Rekor |
+| Chạy cả bộ test, chỉ đóng image service có thay đổi | Service này có thể làm hỏng service kia, nên test phải đủ. Đóng lại thứ không đổi thì chỉ gây deploy thừa | Cần logic so sánh thay đổi |
+| PR không push, không ký | Code chưa duyệt không được tạo ra image | Muốn thử image của PR phải tự build |
+
+### `@master` hay SHA
 
 Repo ứng dụng trao cho pipeline quyền push image và ký, nên cách ghi phiên bản là một quyết định bảo mật.
 
@@ -28,22 +74,33 @@ Repo ứng dụng trao cho pipeline quyền push image và ký, nên cách ghi p
 | Ai điều khiển được build | Ai push được vào repo này | Repo ứng dụng tự duyệt trước khi nâng |
 | Hợp với | Một người hoặc một team sở hữu tất cả | Nhiều team dùng chung pipeline |
 
-Ở đây một người sở hữu cả 5 repo, nên SHA chỉ thêm việc mà không thêm an toàn. Khi có nhiều team: chuyển sang SHA hoặc bật branch protection cho repo này.
+Ở đây một người sở hữu cả 5 repo, nên SHA chỉ thêm việc mà không thêm an toàn. Khi có nhiều team: chuyển sang SHA, hoặc bật branch protection cho repo này.
 
 Action của bên thứ ba (`actions/checkout`, `cosign-installer`...) **luôn ghim SHA**: đó là code của người khác, và tag có thể bị đổi sang commit độc.
 
-## Chỉ đóng image service có thay đổi
+## Kết quả chạy thật (2026-12-24)
 
-`backend-core-banking` ra 6 image. Pipeline luôn chạy toàn bộ test, nhưng chỉ đóng image cho service có file đổi. File dùng chung (`platform/`, `pom.xml`, `Dockerfile`, `.github/`) đổi thì đóng cả 6. Không chắc thì build thừa, không bỏ sót.
+| Repo | Thời gian cả run | Test | Image |
+|---|---|---|---|
+| `backend-core-banking` | 9 phút 17 giây | 191 | 6 |
+| `bank-training-iam-service` | 2 phút 24 giây | 66 | 1 |
+| `bank-training-kyc-service` | 2 phút 20 giây | 29 | 1 |
+| `bank-training-identity-mfe` | 2 phút 7 giây | 87 | 1 |
 
-**Mốc so sánh là lần chạy xanh gần nhất**, không phải lần push trước. Nếu push 1 sửa `account` mà run fail, rồi push 2 chỉ sửa `ledger`, thì push 2 vẫn đóng cả hai. So với lần push trước thì `account` bị bỏ quên trong khi CI vẫn xanh.
+[`verify-images`](https://github.com/maihai86/bank-training-platform/actions/runs/51605517177) xác nhận cả 9 image: chữ ký hợp lệ, có SBOM, do đúng repo tạo ra. Số test lấy từ lần chạy ở máy local với cùng code.
 
-**Bẫy `concurrency`:** GitHub chỉ giữ một run đang chờ trong mỗi group. Nếu mọi push vào `master` chung group, run sửa `account` có thể bị run sửa `ledger` thay thế, và `account` không bao giờ được đóng image. Vì vậy trên `master` mỗi run có group riêng.
+**Chưa nghiệm thu trên GitHub:** PR có base image lỗi bị chặn (mới thử ở local), và sửa một service thì chỉ đóng một image (mới thử bằng mô phỏng).
 
-## Khi CI đỏ mà không ai đổi code
+## Câu hỏi phỏng vấn
 
-Có CVE mới. Nếu nằm ở package OS: bấm **Run workflow** để build lại. Nếu nằm ở thư viện: nâng version.
+**How do you make sure what you tested is what you ship?**
+Build once on the runner, run the tests against that build, and have the Dockerfile only copy it. From there everything refers to the image by digest, so it cannot change silently.
 
-## Nợ kỹ thuật
+**How do you secure the software supply chain?**
+Third-party actions are pinned by commit SHA and jobs get least-privilege tokens. Images are scanned before they are pushed, then signed with keyless cosign and shipped with an SBOM. Verification checks not only that the signature is valid, but which workflow, repository and branch produced it.
 
-`identity-mfe` dùng Angular 19, không còn bản vá cho các lỗ hổng High. `ci.yml` của nó đặt `audit-blocking: false`. Không mở app này ra internet trước khi nâng Angular.
+**How do you handle a repository with several services?**
+Run the full test suite every time, because services can break each other, but only package what changed. Compare against the last green run, not the previous push; otherwise a change from a failed run is never packaged.
+
+**Would you pin reusable workflows to a SHA?**
+It depends on ownership. With many teams, yes: each team reviews pipeline changes before adopting them. With a single owner it only adds work, so I track the branch and protect it instead.

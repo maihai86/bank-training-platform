@@ -168,6 +168,8 @@ Cả 4 repo ứng dụng có thêm `dependabot.yml` cho action và thư viện.
 4. Sửa riêng `account-service` thì chỉ một image được đóng; sửa `platform/money` thì đủ 6.
 5. README và một tài liệu giải thích pipeline, ngắn gọn, bằng tiếng Việt.
 
+**Trạng thái 2026-12-24:** mục 1, 2, 5 đã đạt trên GitHub. Mục 3 (gate CVE) user quyết định tạm hoãn, mới thử ở local. Mục 4 mới thử bằng mô phỏng.
+
 ## 11. Phân công
 
 - **Claude:** viết workflow, Dockerfile, bản sửa ở 4 repo; chạy test và actionlint ở local. Không commit, không push, không xoá.
