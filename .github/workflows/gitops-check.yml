@@ -3,10 +3,10 @@ name: gitops-check
 
 on:
   pull_request:
-    paths: [gitops/**, scripts/**, .github/workflows/gitops-check.yml]
+    paths: [gitops/**, schemas/**, scripts/**, .github/workflows/gitops-check.yml]
   push:
     branches: [master]
-    paths: [gitops/**, scripts/**, .github/workflows/gitops-check.yml]
+    paths: [gitops/**, schemas/**, scripts/**, .github/workflows/gitops-check.yml]
 
 permissions:
   contents: read
