@@ -62,6 +62,15 @@ Số liệu thật của KYC ngày 2026-12-25:
 
 Mỗi thư mục `apps/<service>/overlays/<env>` tự thành một Application, nên thêm service là thêm thư mục.
 
+### Dựng lại từ đầu
+
+```bash
+kind create cluster --name k8s-lab
+bash scripts/bootstrap-cluster.sh
+```
+
+Script cài ArgoCD, Envoy Gateway, External Secrets, Vault, nạp secret rồi áp root app; phần còn lại ArgoCD tự dựng. Thành phần nào đã cài thì script giữ nguyên. **Mới chạy trên cluster đã có sẵn mọi thứ, chưa thử trên cluster trống.**
+
 ## 4. Quyết định và cái giá
 
 | Quyết định | Vì sao | Cái giá |

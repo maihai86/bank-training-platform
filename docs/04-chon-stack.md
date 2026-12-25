@@ -33,6 +33,18 @@
 
 ## 3. Từng lựa chọn
 
+### Tổ chức repo: mỗi nhóm service một repo, cộng một repo platform
+
+| | Nhiều repo (đang dùng) | Một repo chung (monorepo) |
+|---|---|---|
+| Thay đổi chạm nhiều service | Nhiều PR, phải lo thứ tự | Một commit |
+| Build | Repo nào đổi thì build repo đó | Phải tự lọc service có đổi |
+| Quyền | Tách theo repo | Chung repo, dựa vào `CODEOWNERS` |
+| Ghi digest để deploy | Khác repo, nên platform tự kéo | Token mặc định là đủ |
+
+- **Vì sao:** các repo ứng dụng có sẵn và khác stack. Tách cấu hình deploy khỏi source code cũng là điều [ArgoCD khuyến nghị](https://argo-cd.readthedocs.io/en/stable/user-guide/best_practices/): quyền sửa code và quyền đổi thứ đang chạy nên khác nhau.
+- **Khi nào chọn khác:** monorepo hợp khi một team sở hữu tất cả và hay đổi nhiều service cùng lúc. `backend-core-banking` là một ví dụ nhỏ: 6 service chung repo, CI chỉ đóng image service có thay đổi.
+
 ### CI: GitHub Actions
 - **Vì sao:** code đã nằm trên GitHub, JD của Money Forward yêu cầu, và có OIDC nên ký image hay vào AWS không cần lưu key dài hạn.
 - **Khi nào chọn khác:** GitLab CI nếu code ở GitLab hoặc cần tự host trọn bộ. Jenkins khi đã đầu tư nhiều vào đó hoặc môi trường không ra Internet; đổi lại phải tự vận hành server và plugin.

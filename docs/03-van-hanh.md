@@ -92,7 +92,7 @@ Phần này đáng đọc nhất, vì mỗi dòng là một lỗi thật.
 | Thay đổi của run fail có thể bị bỏ quên | So với lần push trước thay vì lần xanh gần nhất | Nghĩ cả trường hợp lần chạy trước fail |
 | KYC không restore được | Package có lỗ hổng, repo coi cảnh báo là lỗi | Nâng version, không tắt cảnh báo |
 | `gitops-check` đỏ dù manifest đúng, trên máy lại xanh | `kubeconform` tải schema từ Internet, trên runner của GitHub thì tải không được | CI càng ít phụ thuộc mạng càng ổn định. Giờ schema nằm trong repo |
-| `argocd-repo-server` kẹt sau khi khởi động lại máy | Init container chạy `ln -s` khi symlink cũ vẫn còn | Restart chỉ chữa tạm; đã đổi thành `ln -sf`. Cài lại ArgoCD thì phải sửa lại |
+| `argocd-repo-server` kẹt sau khi khởi động lại máy | Init container chạy `ln -s` khi symlink cũ vẫn còn | Restart chỉ chữa tạm; đã đổi thành `ln -sf`. `scripts/bootstrap-cluster.sh` tự áp bản sửa này |
 | `update-dev` xanh nhưng dev không đổi | Commit ở repo ứng dụng chưa được push nên chưa có image mới | Xanh nghĩa là không có lỗi, không phải là đã có thay đổi. Kiểm commit và digest |
 | `verify-images` đỏ ở bước cài cosign | Tải file thất bại, chạy lại thì xanh | Phân biệt lỗi hạ tầng với lỗi thật trước khi sửa code |
 

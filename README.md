@@ -33,6 +33,10 @@ Image: `ghcr.io/maihai86/bank-training-<service>`. Deploy bằng **digest**; tag
 | [04 — Chọn stack](docs/04-chon-stack.md) | Muốn biết vì sao dùng từng công cụ, có lựa chọn nào khác, production dùng gì |
 | [05 — GitOps](docs/05-gitops.md) | Muốn hiểu image lên dev thế nào, rollback ra sao, còn thiếu gì |
 
+## Dựng môi trường dev trên máy
+
+Cần cluster kind tên `k8s-lab`, rồi chạy `bash scripts/bootstrap-cluster.sh`. Chi tiết: [05 — GitOps](docs/05-gitops.md#dựng-lại-từ-đầu).
+
 ## Thêm một service
 
 1. Thêm `Dockerfile` ở gốc repo. Build context là thư mục kết quả build, không phải source.
