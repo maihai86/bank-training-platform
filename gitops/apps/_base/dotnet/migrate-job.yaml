@@ -1,0 +1,32 @@
+# Chạy trước khi đổi Deployment, bằng chính image sắp deploy. Lỗi thì sync dừng, bản cũ vẫn chạy.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: app-migrate
+  annotations:
+    argocd.argoproj.io/hook: PreSync
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+spec:
+  backoffLimit: 6
+  activeDeadlineSeconds: 600
+  template:
+    metadata:
+      labels: {access/postgres: "true"}
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext: {runAsNonRoot: true, seccompProfile: {type: RuntimeDefault}}
+      containers:
+        - name: app
+          image: app
+          args: [--migrate]
+          env:
+            - {name: ASPNETCORE_ENVIRONMENT, value: Production}
+            - {name: Kafka__Bootstraps, value: "kafka-kafka-bootstrap:9092"}
+            - {name: Keycloak__Authority, value: "https://keycloak:8443/realms/banking"}
+            - {name: OpenTelemetry__Endpoint, value: "http://otel-collector.observability.svc:4317"}
+          resources: {requests: {cpu: 20m, memory: 128Mi}, limits: {memory: 320Mi}}
+          securityContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: [ALL]}}
+          volumeMounts: [{name: tmp, mountPath: /tmp}]
+      volumes: [{name: tmp, emptyDir: {}}]

@@ -1,0 +1,36 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources: [../../_base/dotnet, route.yaml]
+labels:
+  - pairs: {app.kubernetes.io/name: kyc-service}
+    includeSelectors: true
+patches:
+  - target: {kind: Deployment, name: app}
+    patch: |
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata: {name: app}
+      spec:
+        template:
+          metadata: {labels: {access/azurite: "true"}}
+          spec:
+            containers:
+              - name: app
+                env:
+                  - {name: Azure__BlobStorage__ConnectionString, value: "UseDevelopmentStorage=true;DevelopmentStorageProxyUri=http://azurite"}
+                envFrom: [{secretRef: {name: kyc-config}}]
+  - target: {kind: Job, name: app-migrate}
+    patch: |
+      apiVersion: batch/v1
+      kind: Job
+      metadata: {name: app-migrate}
+      spec:
+        template:
+          spec:
+            containers:
+              - name: app
+                envFrom: [{secretRef: {name: kyc-config}}]
+  - target: {name: app}
+    patch: '[{"op": "replace", "path": "/metadata/name", "value": "kyc-service"}]'
+  - target: {name: app-migrate}
+    patch: '[{"op": "replace", "path": "/metadata/name", "value": "kyc-service-migrate"}]'

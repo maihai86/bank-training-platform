@@ -1,0 +1,26 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources: [../../_base/java]
+labels:
+  - pairs: {app.kubernetes.io/name: eod-recon-service}
+    includeSelectors: true
+patches:
+  - target: {kind: Deployment, name: app}
+    patch: |
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata: {name: app}
+      spec:
+        template:
+          metadata: {labels: {access/postgres: "true"}}
+          spec:
+            containers:
+              - name: app
+                env:
+                  - {name: SPRING_DATASOURCE_URL, value: "jdbc:postgresql://pg-rw:5432/eod"}
+                  - {name: SPRING_DATASOURCE_USERNAME, value: eod_svc}
+                  - {name: SPRING_DATASOURCE_PASSWORD, valueFrom: {secretKeyRef: {name: db-eod-svc, key: password}}}
+                  - {name: SPRING_LIQUIBASE_USER, value: eod_owner}
+                  - {name: SPRING_LIQUIBASE_PASSWORD, valueFrom: {secretKeyRef: {name: db-eod-owner, key: password}}}
+  - target: {name: app}
+    patch: '[{"op": "replace", "path": "/metadata/name", "value": "eod-recon-service"}]'

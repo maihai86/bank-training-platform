@@ -1,0 +1,9 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: bank-dev
+resources:
+- ../../base
+images:
+- name: app
+  newName: ghcr.io/maihai86/bank-training-rail-simulator
+  digest: sha256:ad3c0d4b6fe70a50ff19f2a6c4a591f20ff628fe528429f55c57cfae23fb48b6

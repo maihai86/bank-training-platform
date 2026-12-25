@@ -1,0 +1,21 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources: [../../_base/common, route.yaml]
+labels:
+  - pairs: {app.kubernetes.io/name: identity-mfe}
+    includeSelectors: true
+patches:
+  - target: {kind: Deployment, name: app}
+    patch: |
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata: {name: app}
+      spec:
+        template:
+          spec:
+            containers:
+              - name: app
+                readinessProbe: {httpGet: {path: /index.html, port: http}}
+                resources: {requests: {cpu: 10m, memory: 16Mi}, limits: {memory: 64Mi}}
+  - target: {name: app}
+    patch: '[{"op": "replace", "path": "/metadata/name", "value": "identity-mfe"}]'

@@ -1,0 +1,9 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: bank-dev
+resources:
+- ../../base
+images:
+- name: app
+  newName: ghcr.io/maihai86/bank-training-eod-recon-service
+  digest: sha256:5ee73881cf4e174282b729260ef0c81564990533a7c1b5441b5f1dd72ae1deef

@@ -1,0 +1,9 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: bank-dev
+resources:
+- ../../base
+images:
+- name: app
+  newName: ghcr.io/maihai86/bank-training-party-service
+  digest: sha256:f0d5fb0d3ad3ec2e498775a9c3e10b2fae30d92faa105430672291ad62d0404a

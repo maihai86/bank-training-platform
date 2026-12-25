@@ -1,0 +1,14 @@
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: iam-service
+spec:
+  parentRefs: [{name: bank, namespace: bank-gateway}]   # listener tự khớp theo label env của namespace
+  rules:
+    - matches:
+        - path: {type: PathPrefix, value: /api/v1/auth}
+        - path: {type: PathPrefix, value: /api/v1/consents}
+        - path: {type: PathPrefix, value: /api/v1/devices}
+        - path: {type: PathPrefix, value: /api/v1/mfa}
+        - path: {type: PathPrefix, value: /api/v1/sessions}
+      backendRefs: [{name: iam-service, port: 8080}]

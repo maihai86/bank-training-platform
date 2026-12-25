@@ -1,0 +1,34 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: app
+spec:
+  template:
+    metadata:
+      labels: {access/keycloak: "true"}
+    spec:
+      containers:
+        - name: app
+          env:
+            - {name: SERVER_PORT, value: "8080"}
+            - {name: SERVER_ADDRESS, value: 0.0.0.0}   # application.yml chỉ nghe 127.0.0.1; NetworkPolicy lo phần chặn
+            - {name: SPRING_KAFKA_BOOTSTRAPSERVERS, value: "kafka-kafka-bootstrap:9092"}
+            - {name: SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWKSETURI, value: "https://keycloak:8443/realms/cbs/protocol/openid-connect/certs"}
+            - {name: CBPOC_AUTH_TOKENURI, value: "https://keycloak:8443/realms/cbs/protocol/openid-connect/token"}
+            - {name: CBPOC_LEDGER_BASEURL, value: "http://ledger-service:8080"}
+            - {name: CBPOC_PAYMENT_BASEURL, value: "http://payment-service:8080"}
+            - {name: CBPOC_RAIL_BASEURL, value: "http://rail-simulator:8080"}
+            - {name: JAVA_TOOL_OPTIONS, value: "-Djavax.net.ssl.trustStore=/ca/truststore.p12 -Djavax.net.ssl.trustStorePassword=changeit"}
+          envFrom:
+            - configMapRef: {name: bank-env}
+          startupProbe:
+            httpGet: {path: /actuator/health/liveness, port: http}
+            periodSeconds: 5
+            failureThreshold: 60
+          livenessProbe: {httpGet: {path: /actuator/health/liveness, port: http}}
+          readinessProbe: {httpGet: {path: /actuator/health/readiness, port: http}}
+          resources: {requests: {cpu: 50m, memory: 320Mi}, limits: {memory: 512Mi}}
+          volumeMounts: [{name: ca, mountPath: /ca, readOnly: true}]
+      volumes:
+        - name: ca
+          secret: {secretName: keycloak-tls, items: [{key: truststore.p12, path: truststore.p12}]}

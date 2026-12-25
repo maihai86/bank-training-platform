@@ -1,0 +1,9 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: bank-dev
+resources:
+- ../../base
+images:
+- name: app
+  newName: ghcr.io/maihai86/bank-training-kyc-service
+  digest: sha256:a97416938f03cfcf05b2d7ce70d0c401bbfaa9b4835462546cff3140bcab1c80

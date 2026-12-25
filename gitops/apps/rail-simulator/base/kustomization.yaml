@@ -1,0 +1,9 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources: [../../_base/java]
+labels:
+  - pairs: {app.kubernetes.io/name: rail-simulator}
+    includeSelectors: true
+patches:
+  - target: {name: app}
+    patch: '[{"op": "replace", "path": "/metadata/name", "value": "rail-simulator"}]'

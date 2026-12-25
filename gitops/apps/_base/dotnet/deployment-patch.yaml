@@ -1,0 +1,28 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: app
+spec:
+  template:
+    metadata:
+      labels: {access/postgres: "true", access/kafka: "true", access/keycloak: "true"}
+    spec:
+      containers:
+        - name: app
+          env:
+            - {name: ASPNETCORE_ENVIRONMENT, value: Production}
+            - {name: Kafka__Bootstraps, value: "kafka-kafka-bootstrap:9092"}
+            - {name: Keycloak__Authority, value: "https://keycloak:8443/realms/banking"}
+            - {name: OpenTelemetry__Endpoint, value: "http://otel-collector.observability.svc:4317"}
+            - {name: SSL_CERT_FILE, value: /ca/ca.crt}
+          startupProbe:
+            httpGet: {path: /health/live, port: http}
+            periodSeconds: 5
+            failureThreshold: 30
+          livenessProbe: {httpGet: {path: /health/live, port: http}}
+          readinessProbe: {httpGet: {path: /health/ready, port: http}, timeoutSeconds: 5}
+          resources: {requests: {cpu: 20m, memory: 128Mi}, limits: {memory: 320Mi}}
+          volumeMounts: [{name: ca, mountPath: /ca, readOnly: true}]
+      volumes:
+        - name: ca
+          secret: {secretName: keycloak-tls, items: [{key: ca.crt, path: ca.crt}]}

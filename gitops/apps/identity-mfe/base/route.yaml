@@ -1,0 +1,10 @@
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: identity-mfe
+spec:
+  parentRefs: [{name: bank, namespace: bank-gateway}]   # listener tự khớp theo label env của namespace
+  rules:
+    - matches:
+        - path: {type: PathPrefix, value: /}
+      backendRefs: [{name: identity-mfe, port: 8080}]

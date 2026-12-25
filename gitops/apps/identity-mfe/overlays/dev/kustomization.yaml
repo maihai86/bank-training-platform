@@ -1,0 +1,9 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: bank-dev
+resources:
+- ../../base
+images:
+- name: app
+  newName: ghcr.io/maihai86/bank-training-identity-mfe
+  digest: sha256:d257df1f7d34740eba61d8dc67439be4b3ca3f5af7c4f927553599acc1f65e37
