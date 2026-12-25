@@ -165,6 +165,8 @@ Phiên bản chính xác được ghim trong plan. Dòng dự kiến, đều h�
 
 ## 11. Tiêu chí hoàn thành
 
+> **Phạm vi chốt lại ngày 2026-12-25:** chỉ môi trường dev, tự cập nhật image và rollback. Staging, promotion và Kyverno để sau. Kết quả: 3 (trừ E2E), 4, 6, 8 đạt; 7 đạt phần `/health/ready`, chưa mở giao diện qua gateway; 1 chưa chạy theo quyết định của user; 2 và 5 chưa làm. Chi tiết: [05 — GitOps](../../05-gitops.md#6-đã-kiểm).
+
 | # | Kiểm | Đạt khi |
 |---|---|---|
 | 1 | `e2e-transfer.sh` ở dev và staging | Nạp tiền và chuyển tiền thành công; gửi lặp chỉ trừ một lần; sổ cái khớp |

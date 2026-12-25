@@ -4,7 +4,7 @@
 
 **Cách đọc bằng chứng.** Cột "Ai dùng" chỉ ghi công ty có trong nguồn đã mở ra đọc ngày 2026-12-24. Phần lớn là danh sách người dùng do chính công ty tự khai: nó chứng minh **có dùng**, không cho biết quy mô hay dùng ở phần nào. Chỗ nào là nhận định của tài liệu này thì có ghi rõ.
 
-**Trạng thái.** Phần CI đang chạy. Phần deploy và dữ liệu mới ở mức thiết kế.
+**Trạng thái.** CI và GitOps cho `dev` đang chạy ([05 — GitOps](05-gitops.md)). Kyverno chưa bật; phần AWS mới ở mức thiết kế.
 
 ## 1. Tóm tắt
 

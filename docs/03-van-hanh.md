@@ -50,6 +50,35 @@ Bình thường: CVE mới được công bố liên tục. Bảng trong log cho
 
 **Quét ở local cho Java phải dùng clone mới.** Khi chỉ đổi version thư viện, Maven có thể giữ nguyên jar cũ trong `target/`, và bạn sẽ quét nhầm bản cũ.
 
+## Vận hành dev (GitOps)
+
+Đặt sẵn cho gọn: `k() { kubectl --context kind-k8s-lab "$@"; }`
+
+| Muốn | Làm |
+|---|---|
+| Xem mọi thứ có ổn không | `k -n argocd get applications` |
+| Xem service đang chạy bản nào | `gitops/apps/<service>/overlays/dev/kustomization.yaml` |
+| Đưa image mới lên dev ngay | Chạy workflow [`update-dev`](https://github.com/maihai86/bank-training-platform/actions/workflows/update-dev.yml) |
+| Bắt ArgoCD đọc Git ngay | `k -n argocd annotate app <service>-dev argocd.argoproj.io/refresh=hard --overwrite` |
+
+**Rollback một service:**
+
+1. `git pull`, rồi `git revert --no-commit <commit deploy(dev) gây lỗi>`. Commit đó đổi nhiều service thì chỉ giữ phần của service lỗi.
+2. Thêm tên service vào `gitops/hold.txt`. Thiếu bước này, `update-dev` sẽ đưa bản lỗi trở lại.
+3. Commit cả hai file, push, rồi bắt ArgoCD đọc Git ngay.
+4. Khi đã có bản sửa: bỏ tên service khỏi `hold.txt` và push.
+
+**ArgoCD báo lỗi thì xem ở đâu:**
+
+| Trạng thái | Xem |
+|---|---|
+| `Unknown` | `k -n argocd get pods`: `argocd-repo-server` có chạy không |
+| `OutOfSync` mãi không đổi | `k -n argocd describe app <tên>`, phần `Conditions` và `Operation State` |
+| Sync lỗi ở `<service>-migrate` | `k -n bank-dev logs job/<service>-migrate` |
+| `Degraded` hoặc `Progressing` lâu | `k -n bank-dev describe pod <pod>` rồi `logs` |
+
+**Sau khi khởi động lại máy:** Vault của lab chạy chế độ dev nên mất hết dữ liệu. Ứng dụng vẫn chạy bằng Secret đã có, nhưng ExternalSecret sẽ báo lỗi. Chạy `bash scripts/seed-secrets.sh dev` để nạp lại đúng giá trị cũ.
+
 ## Các sự cố đã gặp khi dựng pipeline
 
 Phần này đáng đọc nhất, vì mỗi dòng là một lỗi thật.
@@ -62,6 +91,9 @@ Phần này đáng đọc nhất, vì mỗi dòng là một lỗi thật.
 | MFE bản production gọi API về `localhost` | `angular.json` thiếu `fileReplacements` | Mở image ra xem bên trong có gì |
 | Thay đổi của run fail có thể bị bỏ quên | So với lần push trước thay vì lần xanh gần nhất | Nghĩ cả trường hợp lần chạy trước fail |
 | KYC không restore được | Package có lỗ hổng, repo coi cảnh báo là lỗi | Nâng version, không tắt cảnh báo |
+| `gitops-check` đỏ dù manifest đúng, trên máy lại xanh | `kubeconform` tải schema từ Internet, trên runner của GitHub thì tải không được | CI càng ít phụ thuộc mạng càng ổn định. Giờ schema nằm trong repo |
+| `argocd-repo-server` kẹt sau khi khởi động lại máy | Init container chạy `ln -s` khi symlink cũ vẫn còn | Restart chỉ chữa tạm; đã đổi thành `ln -sf`. Cài lại ArgoCD thì phải sửa lại |
+| `update-dev` xanh nhưng dev không đổi | Commit ở repo ứng dụng chưa được push nên chưa có image mới | Xanh nghĩa là không có lỗi, không phải là đã có thay đổi. Kiểm commit và digest |
 | `verify-images` đỏ ở bước cài cosign | Tải file thất bại, chạy lại thì xanh | Phân biệt lỗi hạ tầng với lỗi thật trước khi sửa code |
 
 ## Việc còn để lại
@@ -72,4 +104,4 @@ Phần này đáng đọc nhất, vì mỗi dòng là một lỗi thật.
 | Thử gate CVE bằng một PR thật | Đã chặn đúng ở local, chưa thử trên GitHub |
 | Thử sửa một service và xem chỉ đóng một image | Đã đúng trong mô phỏng, chưa thử trên GitHub |
 | Merge các PR của Dependabot | Có bản major, cần xem từng cái |
-| Cluster tự từ chối image không có chữ ký | Thuộc giai đoạn GitOps |
+| Chuyển tiền trên dev, staging, cluster từ chối image không có chữ ký | Xem [05 — GitOps, mục 7](05-gitops.md#7-chưa-làm-và-chưa-kiểm) |

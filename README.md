@@ -1,6 +1,6 @@
 # bank-training-platform
 
-Pipeline dùng chung cho hệ thống Digital Banking. Một commit vào `master` của repo ứng dụng tạo ra image đã test, quét lỗ hổng, ký và đẩy lên GHCR.
+Pipeline dùng chung cho hệ thống Digital Banking. Một commit vào `master` của repo ứng dụng tạo ra image đã test, quét lỗ hổng, ký và đẩy lên GHCR. ArgoCD đưa image đó lên môi trường `dev` theo nội dung thư mục `gitops/`.
 
 ```mermaid
 flowchart LR
@@ -31,6 +31,7 @@ Image: `ghcr.io/maihai86/bank-training-<service>`. Deploy bằng **digest**; tag
 | [02 — Theo một commit](docs/02-theo-mot-commit.md) | Muốn hiểu từng job, từng lệnh |
 | [03 — Vận hành và xử lý sự cố](docs/03-van-hanh.md) | CI đỏ, hoặc cần sửa pipeline |
 | [04 — Chọn stack](docs/04-chon-stack.md) | Muốn biết vì sao dùng từng công cụ, có lựa chọn nào khác, production dùng gì |
+| [05 — GitOps](docs/05-gitops.md) | Muốn hiểu image lên dev thế nào, rollback ra sao, còn thiếu gì |
 
 ## Thêm một service
 
