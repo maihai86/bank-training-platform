@@ -1,0 +1,94 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: cert-manager
+  namespace: argocd
+  annotations: {argocd.argoproj.io/compare-options: ServerSideDiff=true}
+spec:
+  project: bank-platform
+  source:
+    repoURL: quay.io/jetstack/charts
+    chart: cert-manager
+    targetRevision: v1.22.0
+    helm:
+      valuesObject:
+        crds: {enabled: true}
+        resources: {requests: {cpu: 10m, memory: 64Mi}, limits: {memory: 128Mi}}
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: cert-manager
+  syncPolicy:
+    automated: {selfHeal: true, prune: false}
+    syncOptions: [CreateNamespace=true, ServerSideApply=true]
+    retry: {limit: 10, backoff: {duration: 10s, factor: 2, maxDuration: 3m}}
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: cnpg
+  namespace: argocd
+  annotations: {argocd.argoproj.io/compare-options: ServerSideDiff=true}
+spec:
+  project: bank-platform
+  source:
+    repoURL: https://cloudnative-pg.github.io/charts
+    chart: cloudnative-pg
+    targetRevision: 0.29.2
+    helm:
+      valuesObject:
+        resources: {requests: {cpu: 20m, memory: 100Mi}, limits: {memory: 256Mi}}
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: cnpg-system
+  syncPolicy:
+    automated: {selfHeal: true, prune: false}
+    syncOptions: [CreateNamespace=true, ServerSideApply=true]
+    retry: {limit: 10, backoff: {duration: 10s, factor: 2, maxDuration: 3m}}
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: strimzi
+  namespace: argocd
+  annotations: {argocd.argoproj.io/compare-options: ServerSideDiff=true}
+spec:
+  project: bank-platform
+  source:
+    repoURL: quay.io/strimzi-helm
+    chart: strimzi-kafka-operator
+    targetRevision: 1.4.0
+    helm:
+      valuesObject:
+        watchAnyNamespace: true   # bank-staging được tạo sau, liệt kê tên sẽ lỗi khi namespace chưa có
+        resources: {requests: {cpu: 50m, memory: 256Mi}, limits: {memory: 384Mi}}
+        extraEnvs:
+          # Pod Kafka phải đạt Pod Security "restricted" của namespace
+          - {name: STRIMZI_POD_SECURITY_PROVIDER_CLASS, value: restricted}
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: strimzi
+  syncPolicy:
+    automated: {selfHeal: true, prune: false}
+    syncOptions: [CreateNamespace=true, ServerSideApply=true]
+    retry: {limit: 10, backoff: {duration: 10s, factor: 2, maxDuration: 3m}}
+---
+# Gateway, CA nội bộ, policy: áp sau khi CRD của các operator đã có (retry lo phần chờ)
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: bank-platform-config
+  namespace: argocd
+  annotations: {argocd.argoproj.io/compare-options: ServerSideDiff=true}
+spec:
+  project: bank-platform
+  source:
+    repoURL: https://github.com/maihai86/bank-training-platform.git
+    targetRevision: master
+    path: gitops/platform
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: bank-gateway
+  syncPolicy:
+    automated: {selfHeal: true, prune: false}
+    syncOptions: [ServerSideApply=true, SkipDryRunOnMissingResource=true]
+    retry: {limit: 10, backoff: {duration: 10s, factor: 2, maxDuration: 3m}}

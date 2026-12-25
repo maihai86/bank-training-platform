@@ -1,0 +1,144 @@
+# Chặn mọi kết nối vào, rồi mở đúng đường gọi. Kafka tự khai trong kafka.yaml (networkPolicyPeers).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny-ingress
+spec:
+  podSelector: {}
+  policyTypes: [Ingress]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-pg
+spec:
+  podSelector: {matchLabels: {cnpg.io/cluster: pg}}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector: {matchLabels: {access/postgres: "true"}}
+      ports: [{port: 5432}]
+---
+# Operator đọc trạng thái instance qua cổng 8000
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-pg-operator
+spec:
+  podSelector: {matchLabels: {cnpg.io/cluster: pg}}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: cnpg-system}}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-redis
+spec:
+  podSelector: {matchLabels: {app.kubernetes.io/name: redis}}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector: {matchLabels: {access/redis: "true"}}
+      ports: [{port: 6379}]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-azurite
+spec:
+  podSelector: {matchLabels: {app.kubernetes.io/name: azurite}}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector: {matchLabels: {access/azurite: "true"}}
+      ports: [{port: 10000}]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-keycloak
+spec:
+  podSelector: {matchLabels: {app.kubernetes.io/name: keycloak}}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector: {matchLabels: {access/keycloak: "true"}}
+      ports: [{port: 8443}]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-ledger-service
+spec:
+  podSelector: {matchLabels: {app.kubernetes.io/name: ledger-service}}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector: {matchLabels: {app.kubernetes.io/name: account-service}}
+        - podSelector: {matchLabels: {app.kubernetes.io/name: payment-service}}
+        - podSelector: {matchLabels: {app.kubernetes.io/name: eod-recon-service}}
+      ports: [{port: 8080}]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-payment-service
+spec:
+  podSelector: {matchLabels: {app.kubernetes.io/name: payment-service}}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: envoy-gateway-system}}
+        - podSelector: {matchLabels: {app.kubernetes.io/name: rail-simulator}}
+        - podSelector: {matchLabels: {app.kubernetes.io/name: eod-recon-service}}
+      ports: [{port: 8080}]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-rail-simulator
+spec:
+  podSelector: {matchLabels: {app.kubernetes.io/name: rail-simulator}}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector: {matchLabels: {app.kubernetes.io/name: payment-service}}
+      ports: [{port: 8080}]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-iam-service
+spec:
+  podSelector: {matchLabels: {app.kubernetes.io/name: iam-service}}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: envoy-gateway-system}}
+      ports: [{port: 8080}]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-kyc-service
+spec:
+  podSelector: {matchLabels: {app.kubernetes.io/name: kyc-service}}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: envoy-gateway-system}}
+      ports: [{port: 8080}]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-identity-mfe
+spec:
+  podSelector: {matchLabels: {app.kubernetes.io/name: identity-mfe}}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: envoy-gateway-system}}
+      ports: [{port: 8080}]

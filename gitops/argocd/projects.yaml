@@ -1,0 +1,49 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: bank-platform
+  namespace: argocd
+spec:
+  description: Operator và cấu hình dùng chung cả cluster
+  sourceRepos: ["*"]
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: cert-manager
+    - server: https://kubernetes.default.svc
+      namespace: cnpg-system
+    - server: https://kubernetes.default.svc
+      namespace: strimzi
+    - server: https://kubernetes.default.svc
+      namespace: bank-gateway
+    - server: https://kubernetes.default.svc
+      namespace: kube-system
+  clusterResourceWhitelist:
+    - {group: "*", kind: "*"}
+---
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: bank-dev
+  namespace: argocd
+spec:
+  description: Môi trường dev, chỉ được deploy vào bank-dev
+  sourceRepos: ["*"]
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: bank-dev
+  clusterResourceWhitelist:
+    - {group: "", kind: "Namespace"}
+---
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: bank-staging
+  namespace: argocd
+spec:
+  description: Môi trường staging, chỉ được deploy vào bank-staging
+  sourceRepos: ["*"]
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: bank-staging
+  clusterResourceWhitelist:
+    - {group: "", kind: "Namespace"}

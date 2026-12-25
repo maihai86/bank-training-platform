@@ -1,0 +1,481 @@
+{
+  "realm": "cbs",
+  "enabled": true,
+  "displayName": "Core banking POC (dev only: secret = client id, password = user name)",
+  "accessTokenLifespan": 300,
+  "clientScopes": [
+    {
+      "name": "subject",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "false"
+      },
+      "protocolMappers": [
+        {
+          "name": "sub",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-sub-mapper",
+          "config": {
+            "access.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
+      "name": "ledger:post",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true"
+      },
+      "protocolMappers": [
+        {
+          "name": "aud-ledger",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "ledger",
+            "access.token.claim": "true",
+            "id.token.claim": "false"
+          }
+        }
+      ]
+    },
+    {
+      "name": "ledger:accounts",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true"
+      },
+      "protocolMappers": [
+        {
+          "name": "aud-ledger",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "ledger",
+            "access.token.claim": "true",
+            "id.token.claim": "false"
+          }
+        }
+      ]
+    },
+    {
+      "name": "payment:create",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true"
+      },
+      "protocolMappers": [
+        {
+          "name": "aud-payment-service",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "payment-service",
+            "access.token.claim": "true",
+            "id.token.claim": "false"
+          }
+        }
+      ]
+    },
+    {
+      "name": "payment:inbound",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true"
+      },
+      "protocolMappers": [
+        {
+          "name": "aud-payment-service",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "payment-service",
+            "access.token.claim": "true",
+            "id.token.claim": "false"
+          }
+        }
+      ]
+    },
+    {
+      "name": "payment:rail-callback",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true"
+      },
+      "protocolMappers": [
+        {
+          "name": "aud-payment-service",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "payment-service",
+            "access.token.claim": "true",
+            "id.token.claim": "false"
+          }
+        }
+      ]
+    },
+    {
+      "name": "ledger:eod",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true"
+      },
+      "protocolMappers": [
+        {
+          "name": "aud-ledger",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "ledger",
+            "access.token.claim": "true",
+            "id.token.claim": "false"
+          }
+        }
+      ]
+    },
+    {
+      "name": "eod:run",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true"
+      },
+      "protocolMappers": [
+        {
+          "name": "aud-eod-recon-service",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "eod-recon-service",
+            "access.token.claim": "true",
+            "id.token.claim": "false"
+          }
+        }
+      ]
+    },
+    {
+      "name": "payment:recon",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true"
+      },
+      "protocolMappers": [
+        {
+          "name": "aud-payment-service",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "payment-service",
+            "access.token.claim": "true",
+            "id.token.claim": "false"
+          }
+        }
+      ]
+    },
+    {
+      "name": "recon:statement",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true"
+      },
+      "protocolMappers": [
+        {
+          "name": "aud-eod-recon-service",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "eod-recon-service",
+            "access.token.claim": "true",
+            "id.token.claim": "false"
+          }
+        }
+      ]
+    },
+    {
+      "name": "recon:propose",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true"
+      },
+      "protocolMappers": [
+        {
+          "name": "aud-eod-recon-service",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "eod-recon-service",
+            "access.token.claim": "true",
+            "id.token.claim": "false"
+          }
+        }
+      ]
+    },
+    {
+      "name": "recon:approve",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true"
+      },
+      "protocolMappers": [
+        {
+          "name": "aud-eod-recon-service",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "eod-recon-service",
+            "access.token.claim": "true",
+            "id.token.claim": "false"
+          }
+        }
+      ]
+    }
+  ],
+  "clients": [
+    {
+      "clientId": "payment-service",
+      "enabled": true,
+      "publicClient": false,
+      "secret": "payment-service",
+      "protocol": "openid-connect",
+      "serviceAccountsEnabled": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "fullScopeAllowed": false,
+      "defaultClientScopes": [
+        "subject",
+        "ledger:post"
+      ],
+      "optionalClientScopes": []
+    },
+    {
+      "clientId": "account-service",
+      "enabled": true,
+      "publicClient": false,
+      "secret": "account-service",
+      "protocol": "openid-connect",
+      "serviceAccountsEnabled": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "fullScopeAllowed": false,
+      "defaultClientScopes": [
+        "subject",
+        "ledger:accounts"
+      ],
+      "optionalClientScopes": []
+    },
+    {
+      "clientId": "rail-simulator",
+      "enabled": true,
+      "publicClient": false,
+      "secret": "rail-simulator",
+      "protocol": "openid-connect",
+      "serviceAccountsEnabled": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "fullScopeAllowed": false,
+      "defaultClientScopes": [
+        "subject",
+        "payment:inbound",
+        "payment:rail-callback"
+      ],
+      "optionalClientScopes": []
+    },
+    {
+      "clientId": "channel-demo",
+      "enabled": true,
+      "publicClient": true,
+      "protocol": "openid-connect",
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": true,
+      "fullScopeAllowed": false,
+      "defaultClientScopes": [
+        "subject",
+        "payment:create"
+      ],
+      "optionalClientScopes": []
+    },
+    {
+      "clientId": "eod-recon-service",
+      "enabled": true,
+      "publicClient": false,
+      "secret": "eod-recon-service",
+      "protocol": "openid-connect",
+      "serviceAccountsEnabled": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "fullScopeAllowed": false,
+      "defaultClientScopes": [
+        "subject",
+        "ledger:post",
+        "ledger:eod"
+      ],
+      "optionalClientScopes": []
+    },
+    {
+      "clientId": "eod-operator",
+      "enabled": true,
+      "publicClient": false,
+      "secret": "eod-operator",
+      "protocol": "openid-connect",
+      "serviceAccountsEnabled": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "fullScopeAllowed": false,
+      "defaultClientScopes": [
+        "subject",
+        "eod:run",
+        "recon:statement"
+      ],
+      "optionalClientScopes": []
+    },
+    {
+      "clientId": "recon-reader",
+      "enabled": true,
+      "publicClient": false,
+      "secret": "recon-reader",
+      "protocol": "openid-connect",
+      "serviceAccountsEnabled": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "fullScopeAllowed": false,
+      "defaultClientScopes": [
+        "subject",
+        "payment:recon"
+      ],
+      "optionalClientScopes": []
+    },
+    {
+      "clientId": "ops-console",
+      "enabled": true,
+      "publicClient": true,
+      "protocol": "openid-connect",
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": true,
+      "fullScopeAllowed": false,
+      "defaultClientScopes": [
+        "subject",
+        "recon:propose",
+        "recon:approve"
+      ],
+      "optionalClientScopes": []
+    }
+  ],
+  "users": [
+    {
+      "id": "a11ce000-0000-4000-8000-000000000001",
+      "username": "alice",
+      "enabled": true,
+      "emailVerified": true,
+      "email": "alice@example.com",
+      "firstName": "Alice",
+      "lastName": "Demo",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "alice",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "id": "b0b00000-0000-4000-8000-000000000002",
+      "username": "bob",
+      "enabled": true,
+      "emailVerified": true,
+      "email": "bob@example.com",
+      "firstName": "Bob",
+      "lastName": "Demo",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "bob",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "id": "0160a000-0000-4000-8000-000000000003",
+      "username": "olga",
+      "enabled": true,
+      "emailVerified": true,
+      "email": "olga@example.com",
+      "firstName": "Olga",
+      "lastName": "Ops",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "olga",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "recon-maker"
+      ]
+    },
+    {
+      "id": "05ca0000-0000-4000-8000-000000000004",
+      "username": "oscar",
+      "enabled": true,
+      "emailVerified": true,
+      "email": "oscar@example.com",
+      "firstName": "Oscar",
+      "lastName": "Ops",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "oscar",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "recon-approver"
+      ]
+    },
+    {
+      "id": "0077e000-0000-4000-8000-000000000005",
+      "username": "otto",
+      "enabled": true,
+      "emailVerified": true,
+      "email": "otto@example.com",
+      "firstName": "Otto",
+      "lastName": "Ops",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "otto",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "recon-maker",
+        "recon-approver"
+      ]
+    }
+  ],
+  "roles": {
+    "realm": [
+      {
+        "name": "recon-maker"
+      },
+      {
+        "name": "recon-approver"
+      }
+    ]
+  },
+  "scopeMappings": [
+    {
+      "clientScope": "recon:propose",
+      "roles": [
+        "recon-maker"
+      ]
+    },
+    {
+      "clientScope": "recon:approve",
+      "roles": [
+        "recon-approver"
+      ]
+    }
+  ]
+}

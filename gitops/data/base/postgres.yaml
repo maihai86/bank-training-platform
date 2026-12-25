@@ -1,0 +1,84 @@
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: pg
+spec:
+  instances: 1
+  storage: {size: 2Gi}
+  resources: {requests: {cpu: 50m, memory: 256Mi}, limits: {memory: 512Mi}}
+  postgresql:
+    parameters: {shared_buffers: 96MB, max_connections: "150"}
+    # Mỗi role chỉ vào được database của mình
+    pg_hba:
+      - host party party_owner,party_svc all scram-sha-256
+      - host account account_owner,account_svc all scram-sha-256
+      - host ledger ledger_owner,ledger_svc all scram-sha-256
+      - host payment payment_owner,payment_svc all scram-sha-256
+      - host eod eod_owner,eod_svc all scram-sha-256
+      - host iam iam all scram-sha-256
+      - host kyc kyc all scram-sha-256
+      - host keycloak keycloak all scram-sha-256
+      - host all all all reject
+  managed:
+    roles:
+      - {name: party_owner, login: true, passwordSecret: {name: db-party-owner}}
+      - {name: party_svc, login: true, passwordSecret: {name: db-party-svc}}
+      - {name: account_owner, login: true, passwordSecret: {name: db-account-owner}}
+      - {name: account_svc, login: true, passwordSecret: {name: db-account-svc}}
+      - {name: ledger_owner, login: true, passwordSecret: {name: db-ledger-owner}}
+      - {name: ledger_svc, login: true, passwordSecret: {name: db-ledger-svc}}
+      - {name: payment_owner, login: true, passwordSecret: {name: db-payment-owner}}
+      - {name: payment_svc, login: true, passwordSecret: {name: db-payment-svc}}
+      - {name: eod_owner, login: true, passwordSecret: {name: db-eod-owner}}
+      - {name: eod_svc, login: true, passwordSecret: {name: db-eod-svc}}
+      - {name: iam, login: true, passwordSecret: {name: db-iam}}
+      - {name: kyc, login: true, passwordSecret: {name: db-kyc}}
+      - {name: keycloak, login: true, passwordSecret: {name: db-keycloak}}
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: party
+spec: {name: party, owner: party_owner, cluster: {name: pg}, databaseReclaimPolicy: retain}
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: account
+spec: {name: account, owner: account_owner, cluster: {name: pg}, databaseReclaimPolicy: retain}
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: ledger
+spec: {name: ledger, owner: ledger_owner, cluster: {name: pg}, databaseReclaimPolicy: retain}
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: payment
+spec: {name: payment, owner: payment_owner, cluster: {name: pg}, databaseReclaimPolicy: retain}
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: eod
+spec: {name: eod, owner: eod_owner, cluster: {name: pg}, databaseReclaimPolicy: retain}
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: iam
+spec: {name: iam, owner: iam, cluster: {name: pg}, databaseReclaimPolicy: retain}
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: kyc
+spec: {name: kyc, owner: kyc, cluster: {name: pg}, databaseReclaimPolicy: retain}
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: keycloak
+spec: {name: keycloak, owner: keycloak, cluster: {name: pg}, databaseReclaimPolicy: retain}

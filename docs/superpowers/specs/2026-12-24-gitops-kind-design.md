@@ -1,7 +1,7 @@
 # Spec: GitOps trên kind cho Digital Banking
 
 - **Ngày:** 2026-12-24
-- **Trạng thái:** Thiết kế đã duyệt; spec chờ duyệt
+- **Trạng thái:** Đã duyệt 2026-12-24. Plan: [2026-12-24-gitops-kind.md](../plans/2026-12-24-gitops-kind.md)
 - **Giai đoạn:** 3 trong [lộ trình](2026-12-24-ci-platform-design.md#2-lộ-trình-tổng-thể). Làm trước giai đoạn 2 (nối hành trình khách hàng) theo quyết định của user.
 - **Vì sao chọn từng công cụ, có lựa chọn nào khác:** [04 — Chọn stack](../../04-chon-stack.md)
 
@@ -55,7 +55,7 @@ scripts/
 
 **Ba `AppProject`** (`platform`, `bank-dev`, `bank-staging`) giới hạn mỗi nhóm chỉ deploy được vào namespace của mình.
 
-**Thứ tự sync:** operator → dữ liệu → Keycloak → Job migration → ứng dụng.
+**Thứ tự:** không khai báo giữa các Application; thứ chưa đủ điều kiện thì ArgoCD tự thử lại. Riêng Job migration luôn chạy trước Deployment của cùng service (`PreSync`).
 
 ## 5. Cấu hình từng phần
 
@@ -81,7 +81,7 @@ scripts/
 
 ### Bảo mật pod và mạng
 - Namespace đặt Pod Security `restricted`: không root, bỏ mọi capability, root filesystem chỉ đọc, `/tmp` là `emptyDir`.
-- NetworkPolicy chặn mặc định, chỉ mở đúng đường gọi:
+- NetworkPolicy chặn mặc định chiều vào, chỉ mở đúng đường gọi (chiều ra để mở):
 
 | Đích | Bên được gọi |
 |---|---|
@@ -89,9 +89,9 @@ scripts/
 | payment | gateway, rail-simulator, eod-recon |
 | rail-simulator | payment |
 | IAM, KYC, MFE | gateway |
-| PostgreSQL, Kafka, Redis, Azurite, Keycloak | Chỉ service có dùng; Keycloak thêm gateway |
+| PostgreSQL, Kafka, Redis, Azurite, Keycloak | Chỉ service có dùng. Keycloak không mở qua gateway vì giao diện chưa gọi tới |
 
-Danh sách lấy từ cấu hình hiện có; lúc viết plan phải đối chiếu lại với code.
+Danh sách đã đối chiếu với code ngày 2026-12-24.
 
 ## 6. Secret
 

@@ -1,0 +1,35 @@
+# Mỗi môi trường một Application cho namespace, database, Kafka, Redis, Keycloak, secret, network policy.
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: bank-data
+  namespace: argocd
+spec:
+  goTemplate: true
+  goTemplateOptions: ["missingkey=error"]
+  generators:
+    - git:
+        repoURL: https://github.com/maihai86/bank-training-platform.git
+        revision: master
+        directories:
+          - path: gitops/data/overlays/*
+  syncPolicy:
+    preserveResourcesOnDeletion: true   # xoá Application không xoá dữ liệu
+  template:
+    metadata:
+      name: 'data-{{ .path.basename }}'
+      # Operator tự điền giá trị mặc định; so sánh phía server để không báo lệch giả
+      annotations: {argocd.argoproj.io/compare-options: ServerSideDiff=true}
+    spec:
+      project: 'bank-{{ .path.basename }}'
+      source:
+        repoURL: https://github.com/maihai86/bank-training-platform.git
+        targetRevision: master
+        path: '{{ .path.path }}'
+      destination:
+        server: https://kubernetes.default.svc
+        namespace: 'bank-{{ .path.basename }}'
+      syncPolicy:
+        automated: {selfHeal: true, prune: false}
+        syncOptions: [ServerSideApply=true, SkipDryRunOnMissingResource=true, Prune=false]
+        retry: {limit: 10, backoff: {duration: 10s, factor: 2, maxDuration: 3m}}

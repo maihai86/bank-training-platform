@@ -1,0 +1,54 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: bank-gateway
+---
+# kind không có LoadBalancer: để ClusterIP, vào bằng port-forward
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: EnvoyProxy
+metadata:
+  name: bank
+  namespace: bank-gateway
+spec:
+  provider:
+    type: Kubernetes
+    kubernetes:
+      envoyService: {type: ClusterIP}
+      envoyDeployment:
+        container:
+          resources: {requests: {cpu: 20m, memory: 64Mi}, limits: {memory: 256Mi}}
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: bank-gateway-tls
+  namespace: bank-gateway
+spec:
+  secretName: bank-gateway-tls
+  dnsNames: [dev.bank.localhost, staging.bank.localhost]
+  issuerRef: {name: bank-ca, kind: ClusterIssuer}
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: bank
+  namespace: bank-gateway
+spec:
+  gatewayClassName: eg
+  infrastructure:
+    parametersRef: {group: gateway.envoyproxy.io, kind: EnvoyProxy, name: bank}
+  listeners:
+    - name: dev
+      hostname: dev.bank.localhost
+      port: 443
+      protocol: HTTPS
+      tls: {certificateRefs: [{name: bank-gateway-tls}]}
+      allowedRoutes:
+        namespaces: {from: Selector, selector: {matchLabels: {bank.training/env: dev}}}
+    - name: staging
+      hostname: staging.bank.localhost
+      port: 443
+      protocol: HTTPS
+      tls: {certificateRefs: [{name: bank-gateway-tls}]}
+      allowedRoutes:
+        namespaces: {from: Selector, selector: {matchLabels: {bank.training/env: staging}}}

@@ -1,0 +1,29 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: bank-dev
+resources:
+  - namespace.yaml
+  - ../../base
+configMapGenerator:
+  # Cấu hình riêng của môi trường, service Java đọc bằng envFrom
+  - name: bank-env
+    options: {disableNameSuffixHash: true}
+    literals:
+      - SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUERURI=https://auth.dev.bank.localhost:8443/realms/cbs
+patches:
+  - target: {kind: SecretStore, name: vault}
+    patch: |
+      - {op: replace, path: /spec/provider/vault/path, value: bank-dev}
+      - {op: replace, path: /spec/provider/vault/auth/kubernetes/role, value: bank-dev}
+  - target: {kind: Deployment, name: keycloak}
+    patch: |
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata: {name: keycloak}
+      spec:
+        template:
+          spec:
+            containers:
+              - name: keycloak
+                env:
+                  - {name: KC_HOSTNAME, value: "https://auth.dev.bank.localhost:8443"}

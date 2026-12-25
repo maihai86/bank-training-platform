@@ -1,0 +1,28 @@
+# CA nội bộ: selfsigned → chứng chỉ CA → ClusterIssuer "bank-ca" cấp chứng chỉ cho mọi nơi
+apiVersion: cert-manager.io/v1
+kind: ClusterIssuer
+metadata:
+  name: bank-selfsigned
+spec:
+  selfSigned: {}
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: bank-ca
+  namespace: cert-manager   # ClusterIssuer đọc Secret của CA ở namespace này
+spec:
+  isCA: true
+  commonName: bank-training-ca
+  secretName: bank-ca
+  duration: 87600h
+  privateKey: {algorithm: ECDSA, size: 256}
+  issuerRef: {name: bank-selfsigned, kind: ClusterIssuer}
+---
+apiVersion: cert-manager.io/v1
+kind: ClusterIssuer
+metadata:
+  name: bank-ca
+spec:
+  ca:
+    secretName: bank-ca

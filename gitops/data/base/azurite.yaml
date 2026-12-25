@@ -1,0 +1,34 @@
+# Giả lập Azure Blob cho KYC
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: azurite
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector: {matchLabels: {app.kubernetes.io/name: azurite}}
+  template:
+    metadata:
+      labels: {app.kubernetes.io/name: azurite}
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext: {runAsNonRoot: true, runAsUser: 1000, fsGroup: 1000, seccompProfile: {type: RuntimeDefault}}
+      containers:
+        - name: azurite
+          image: mcr.microsoft.com/azure-storage/azurite:3.33.0
+          args: ["azurite-blob", "--blobHost", "0.0.0.0", "--location", "/data", "--skipApiVersionCheck"]
+          ports: [{containerPort: 10000}]
+          readinessProbe: {tcpSocket: {port: 10000}}
+          resources: {requests: {cpu: 10m, memory: 64Mi}, limits: {memory: 192Mi}}
+          securityContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: [ALL]}}
+          volumeMounts: [{name: data, mountPath: /data}, {name: tmp, mountPath: /tmp}]
+      volumes: [{name: data, emptyDir: {}}, {name: tmp, emptyDir: {}}]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: azurite
+spec:
+  selector: {app.kubernetes.io/name: azurite}
+  ports: [{port: 10000}]
