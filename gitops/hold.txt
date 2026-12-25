@@ -1,0 +1,2 @@
+# Service tạm ngừng tự cập nhật ở dev, mỗi dòng một tên. Dùng khi rollback:
+# nếu không ghi vào đây, lần chạy update-dev kế tiếp sẽ đưa bản lỗi trở lại.

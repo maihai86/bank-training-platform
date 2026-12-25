@@ -1,0 +1,10 @@
+# <service> <repo được phép tạo ra image đó>
+party-service backend-core-banking
+account-service backend-core-banking
+ledger-service backend-core-banking
+payment-service backend-core-banking
+eod-recon-service backend-core-banking
+rail-simulator backend-core-banking
+iam-service bank-training-iam-service
+kyc-service bank-training-kyc-service
+identity-mfe bank-training-identity-mfe

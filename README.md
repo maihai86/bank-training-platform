@@ -18,6 +18,8 @@ flowchart LR
 | `code-scan.yml` | CodeQL; dependency-review ở PR |
 | `image.yml` | Đóng image, Trivy, push, SBOM, ký cosign |
 | `verify-images.yml` | Chạy tay: kiểm chữ ký và SBOM của 9 image |
+| `update-dev.yml` | Mỗi 30 phút hoặc bấm tay: kiểm chữ ký image mới rồi ghi digest vào overlay dev |
+| `gitops-check.yml` | Render và kiểm schema mọi overlay |
 
 Image: `ghcr.io/maihai86/bank-training-<service>`. Deploy bằng **digest**; tag `master` chỉ để tìm bản mới nhất.
 
@@ -34,7 +36,7 @@ Image: `ghcr.io/maihai86/bank-training-<service>`. Deploy bằng **digest**; tag
 
 1. Thêm `Dockerfile` ở gốc repo. Build context là thư mục kết quả build, không phải source.
 2. Thêm `.github/workflows/ci.yml` gọi `build-<stack>`, `code-scan` và `image`, đều ở `@master`.
-3. Thêm tên service vào `scripts/verify-images.sh`.
+3. Thêm tên service và repo vào `scripts/services.txt`, rồi tạo `gitops/apps/<service>/`.
 4. Trên GitHub, bật **Settings → Advanced Security → Dependency graph**. Thiếu nó thì job `dependency-review` của mọi PR sẽ đỏ.
 
 ## Đổi pipeline
