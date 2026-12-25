@@ -4,6 +4,6 @@ namespace: bank-dev
 resources:
 - ../../base
 images:
-- name: app
+- digest: sha256:81f6c6098bfb0ce924bde0e50f726b3b204cc662c9db6c8a554ac2ea581bf17b
+  name: app
   newName: ghcr.io/maihai86/bank-training-kyc-service
-  digest: sha256:a97416938f03cfcf05b2d7ce70d0c401bbfaa9b4835462546cff3140bcab1c80
